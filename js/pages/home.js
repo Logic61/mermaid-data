@@ -150,7 +150,9 @@
   function entryRow(e) {
     var term = e.term || {};
     var names = JR.unique([term.primary].concat(term.variants || [])).slice(0, 3);
-    var traits = (e.traits || []).slice(0, 3);
+    var all = e.traits || [];
+    var traits = all.slice(0, 2);
+    var rest = all.length - traits.length;
     return '<li class="home-entry">' +
       '<a class="home-entry__link" href="#/entry/' + JR.param(e.id) + '">' +
       '<span class="home-entry__era">' + JR.esc(e.dateDisplay) + '</span>' +
@@ -159,43 +161,58 @@
       '<span class="home-entry__work">' + JR.esc(e.work || '') + (e.creator ? ' · ' + JR.esc(e.creator) : '') + '</span>' +
       '</span>' +
       '<span class="home-entry__names">' + JR.esc(names.join(' / ')) + '</span>' +
-      '<span class="home-entry__traits">' + traits.map(function (t) { return '<span class="tag">' + JR.esc(JR.traitLabel(t)) + '</span>'; }).join('') + '</span>' +
+      '<span class="home-entry__traits">' +
+      traits.map(function (t) { return '<span class="tag">' + JR.esc(JR.traitLabel(t)) + '</span>'; }).join('') +
+      (rest > 0 ? '<span class="tag tag--plain">另 ' + rest + ' 项</span>' : '') +
+      '</span>' +
       '<span class="home-entry__arrow" aria-hidden="true">' + JR.icon('arrow') + '</span>' +
       '</a></li>';
   }
 
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
   var LINEAGES = [
     {
-      figure: 'jiao-ren', term: '鲛人', range: '中国 · 汉晋以降', culture: '中国',
+      figure: 'jiao-ren', focus: '26% 50%', term: '鲛人', range: '中国 · 汉晋以降', culture: '中国',
       body: '中国文献中的海中异人：人首鱼身、水居如鱼，善织绡，泣泪成珠。它与南海采珠、鲛绡与「鲛人泪」的诗文想象缠在一起。',
       terms: ['鲛人', '人鱼', '泉先', '鲛绡'],
       link: '#/db?culture=中国'
     },
     {
-      figure: 'siren-bird', term: '塞壬', range: '地中海 · 古风至中世纪', culture: '西方',
+      figure: 'siren-bird', focus: '56% 50%', term: '塞壬', range: '地中海 · 古风至中世纪', culture: '西方',
       body: '荷马史诗中以歌声诱使航海者触礁的歌者。古风图像里的人首鸟身，到中世纪逐渐与鱼尾人鱼合流，名称与身体并不始终一致。',
       terms: ['Siren', '塞壬', '海妖', '人首鸟身'],
       link: '#/db?culture=西方'
     },
     {
-      figure: 'mermaid', term: '美人鱼', range: '欧洲 · 近代至全球', culture: '跨文化',
+      figure: 'mermaid', focus: '34% 50%', term: '美人鱼', range: '欧洲 · 近代至全球', culture: '跨文化',
       body: '欧洲民间与文学中的半人半鱼形象，经安徒生《海的女儿》与电影工业成为全球符号。近现代汉译以「美人鱼」对译 mermaid，又与本土的「鲛人」「人鱼」叠合。',
       terms: ['mermaid', '美人鱼', '人鱼', '人魚'],
       link: '#/db?culture=跨文化'
     }
   ];
 
-  function lineageCol(item) {
-    return '<article class="lineage">' +
-      '<div class="lineage__figure">' + JR.figure(item.figure) + '</div>' +
-      '<div class="lineage__head">' +
-      '<h3 class="lineage__term">' + JR.esc(item.term) + '</h3>' +
-      '<span class="caption">' + JR.esc(item.range) + '</span>' +
+  function plate(item, index) {
+    return '<li class="plate">' +
+      '<div class="plate__text">' +
+      '<span class="plate__num" aria-hidden="true">' + pad2(index + 1) + '</span>' +
+      '<h3 class="plate__term"><a class="plate__link" href="' + item.link + '">' + JR.esc(item.term) + '</a></h3>' +
+      '<p class="plate__range">' + JR.esc(item.range) + '</p>' +
+      '<p class="plate__body">' + JR.esc(item.body) + '</p>' +
+      '<p class="plate__terms">' + JR.esc(item.terms.join(' / ')) + '</p>' +
       '</div>' +
-      '<p class="lineage__body">' + JR.esc(item.body) + '</p>' +
-      '<p class="lineage__terms">' + JR.esc(item.terms.join(' / ')) + '</p>' +
-      '<a class="text-link" href="' + item.link + '">查看相关条目' + JR.icon('arrow') + '</a>' +
-      '</article>';
+      '<figure class="plate__figure" style="--focus:' + item.focus + '">' + JR.figure(item.figure) + '</figure>' +
+      '</li>';
+  }
+
+  function obsItem(o, index) {
+    return '<li class="obs">' +
+      '<span class="obs__n" aria-hidden="true">' + pad2(index + 1) + '</span>' +
+      '<div class="obs__body">' +
+      '<h3 class="obs__title">' + JR.esc(o.title) + '</h3>' +
+      '<p class="obs__text">' + JR.esc(o.text) + '</p>' +
+      '<a class="quiet-link" href="' + o.link + '">' + JR.esc(o.linkText) + '</a>' +
+      '</div></li>';
   }
 
   function render() {
@@ -206,7 +223,7 @@
     var obs = observations();
     var assetRoot = JR.escAttr(window.JR_FIGURE_ASSET_ROOT || 'assets/');
     var conf = ['确证', '版本存异', '待核'].map(function (id) {
-      return '<span class="home-conf__item"><span class="badge ' + (id === '确证' ? 'badge--ok' : id === '版本存异' ? 'badge--warn' : 'badge--unknown') + '">' + JR.esc(id) + '</span><span class="mono">' + countConfidence(id) + '</span></span>';
+      return '<li class="home-conf__item"><span class="badge ' + (id === '确证' ? 'badge--ok' : id === '版本存异' ? 'badge--warn' : 'badge--unknown') + '">' + JR.esc(id) + '</span><span class="mono">' + countConfidence(id) + '</span></li>';
     }).join('');
 
     return '' +
@@ -251,21 +268,21 @@
       '<p class="section-desc">三条源流各有自己的文本与图像传统，又在翻译、宗教、出版与影视中交叠。可以从名称、外形与叙事功能入手，逐条比对。</p>' +
       '<p class="caption">下列图像均为 AI 创作示意。塞壬陶片为虚构图像。</p>' +
       '</div>' +
-      '<div class="lineage-grid">' + LINEAGES.map(lineageCol).join('') + '</div>' +
+      '<ol class="plates">' + LINEAGES.map(plate).join('') + '</ol>' +
       '</div>' +
       '</section>' +
 
       /* ------------------------------------------------ 数据的形状 */
-      '<section class="section home-data">' +
+      '<section class="section section--tight home-data">' +
       '<div class="wrap home-data__grid">' +
       '<div class="home-data__left">' +
-      '<h2 class="section-title">年代与置信度</h2>' +
+      '<h2 class="section-title section-title--sm">年代与置信度</h2>' +
       '<p class="section-desc">年代分布反映本站的收录范围。引用前，请核对条目的出处与版本。</p>' +
-      '<div class="home-conf" aria-label="置信度分布">' + conf + '</div>' +
+      '<ul class="home-conf" aria-label="置信度分布">' + conf + '</ul>' +
       '</div>' +
       '<div class="home-data__right">' +
       '<div class="home-hist">' +
-      '<div class="home-hist__head"><h3>条目按世纪分布</h3><a class="text-link" href="#/timeline">打开时间轴' + JR.icon('arrow') + '</a></div>' +
+      '<div class="home-hist__head"><h3>条目按世纪分布</h3><a class="quiet-link" href="#/timeline">打开时间轴</a></div>' +
       (histogram() || '<p class="caption">年代记录暂不足以绘制分布。</p>') +
       '</div>' +
       '</div>' +
@@ -279,13 +296,8 @@
         '<h2 class="section-title">可复核的研究线索</h2>' +
         '<p class="section-desc">以下判断由当前已有编码自动汇总，属于可复核的检索线索，不是研究结论。点击链接可以在资料库或比较台复现这组筛选。</p>' +
         '</div>' +
-        '<ol class="obs-list">' +
-        obs.map(function (o) {
-          return '<li class="obs"><h3 class="obs__title">' + JR.esc(o.title) + '</h3>' +
-            '<p class="obs__text">' + JR.esc(o.text) + '</p>' +
-            '<a class="text-link" href="' + o.link + '">' + JR.esc(o.linkText) + JR.icon('arrow') + '</a></li>';
-        }).join('') +
-        '</ol></div></section>' : '') +
+        '<ol class="obs-list">' + obs.map(obsItem).join('') + '</ol>' +
+        '</div></section>' : '') +
 
       /* ------------------------------------------------ 精选条目 */
       '<section class="section home-featured">' +
@@ -299,23 +311,23 @@
       '</section>' +
 
       /* ------------------------------------------------ 使用路径 */
-      '<section class="section home-paths">' +
+      '<section class="section section--tight home-paths">' +
       '<div class="wrap">' +
       '<div class="section-head">' +
-      '<h2 class="section-title">使用指南</h2>' +
+      '<h2 class="section-title section-title--sm">使用指南</h2>' +
       '</div>' +
       '<div class="path-grid">' +
-      '<a class="path" href="#/db"><span class="path__label serif">检索</span><span class="path__text">按年代、作品、谱系与形象特征筛选，查看每条记录的原文、出处与编码。</span><span class="path__arrow">' + JR.icon('arrow') + '</span></a>' +
-      '<a class="path" href="#/compare"><span class="path__label serif">并置</span><span class="path__text">把两到四个版本放进同一张矩阵，逐项检查哪些特征同现、哪些只属于单条传统。</span><span class="path__arrow">' + JR.icon('arrow') + '</span></a>' +
-      '<a class="path" href="#/timeline"><span class="path__label serif">编年</span><span class="path__text">沿时间轴与名称谱系观察形象迁移，识别断裂、回流与晚近叠加的叙事层。</span><span class="path__arrow">' + JR.icon('arrow') + '</span></a>' +
+      '<a class="path" href="#/db"><span class="path__label">检索</span><span class="path__text">按年代、作品、谱系与形象特征筛选，查看每条记录的原文、出处与编码。</span></a>' +
+      '<a class="path" href="#/compare"><span class="path__label">并置</span><span class="path__text">把两到四个版本放进同一张矩阵，逐项检查哪些特征同现、哪些只属于单条传统。</span></a>' +
+      '<a class="path" href="#/timeline"><span class="path__label">编年</span><span class="path__text">沿时间轴与名称谱系观察形象迁移，识别断裂、回流与晚近叠加的叙事层。</span></a>' +
       '</div>' +
       '</div>' +
       '</section>' +
 
       /* ------------------------------------------------ 结语 */
-      '<section class="section section--tight home-closing">' +
+      '<section class="section home-closing">' +
       '<div class="wrap home-closing__inner">' +
-      '<h2 class="section-title">研究与引用</h2>' +
+      '<h2 class="section-title section-title--sm">研究与引用</h2>' +
       '<div class="home-closing__side">' +
       '<p class="home-closing__title">从鲛人到美人鱼——关于神话形象的跨文化重构的可视化研究</p>' +
       '<p class="home-closing__text">收录古籍记载、译名与当代作品中的具体案例，供民间文学、比较文学与神话学研究使用。引用前请核对原典与版本；条目的置信度标注见详情页。</p>' +

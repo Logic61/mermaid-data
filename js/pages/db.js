@@ -42,6 +42,8 @@
   var SHAPE_TRAITS = (S.traits || []).filter(function (t) { return t.group === '形态'; });
   var ABILITY_TRAITS = (S.traits || []).filter(function (t) { return t.group === '能力'; });
   var NARRATIVE_TRAITS = (S.traits || []).filter(function (t) { return t.group === '叙事'; });
+  var SHAPE_IDS = SHAPE_TRAITS.map(function (t) { return t.id; });
+  var ABILITY_IDS = ABILITY_TRAITS.map(function (t) { return t.id; });
   var FEATURE_IDS = SHAPE_TRAITS.concat(ABILITY_TRAITS).map(function (t) { return t.id; });
   var NARRATIVE_IDS = NARRATIVE_TRAITS.map(function (t) { return t.id; });
 
@@ -78,11 +80,6 @@
   }
   function onlyKnown(list, allowed) {
     return unique(list).filter(function (v) { return allowed.indexOf(v) >= 0; });
-  }
-  function pad3(n) {
-    var s = String(n);
-    while (s.length < 3) s = '0' + s;
-    return s;
   }
   function listOf(v) { return Array.isArray(v) ? v : []; }
   function termOf(e) {
@@ -328,37 +325,40 @@
       '</button>';
   }
 
-  function rowTags(e) {
-    var tags = [];
+  /* 三组编码分开排，读者才能一眼看出「长什么样」和「会做什么」「在故事里干什么」的区别 */
+  function codeGroupHtml(label, mod, values) {
+    if (!values.length) return '';
+    return '<span class="code code--' + mod + '">' +
+      '<span class="code__label">' + label + '</span>' +
+      JR.esc(values.join('、')) +
+      '</span>';
+  }
+
+  function rowCodesHtml(e) {
+    var shape = [];
+    var ability = [];
     listOf(e.traits).forEach(function (id) {
-      if (tags.length >= 4) return;
-      tags.push(JR.traitLabel(id));
+      if (SHAPE_IDS.indexOf(id) >= 0) shape.push(JR.traitLabel(id));
+      else if (ABILITY_IDS.indexOf(id) >= 0) ability.push(JR.traitLabel(id));
     });
-    listOf(e.narratives).forEach(function (id) {
-      if (tags.length >= 4) return;
-      tags.push(JR.narrativeLabel(id));
-    });
-    if (tags.length < 2) {
-      listOf(e.tags).forEach(function (t) {
-        if (tags.length >= 4) return;
-        tags.push(t);
-      });
-    }
-    return tags.slice(0, 4);
+    var narrative = listOf(e.narratives).map(JR.narrativeLabel);
+    return codeGroupHtml('形态', 'shape', shape) +
+      codeGroupHtml('能力', 'ability', ability) +
+      codeGroupHtml('叙事', 'narrative', narrative);
   }
 
   function rowNameHtml(e) {
     var term = termOf(e);
     var bits = [];
-    if (term.primary) bits.push('<span class="db-row__name-main serif">' + JR.esc(term.primary) + '</span>');
+    if (term.primary) bits.push('<span class="db-row__name-main">' + JR.esc(term.primary) + '</span>');
     var variants = listOf(term.variants);
     if (variants.length) bits.push('<span class="db-row__name-alt">异名 ' + JR.esc(variants.join('、')) + '</span>');
-    if (term.original) bits.push('<span class="db-row__name-orig mono">' + JR.esc(term.original) + '</span>');
+    if (term.original) bits.push('<span class="db-row__name-orig">' + JR.esc(term.original) + '</span>');
     if (!bits.length) bits.push('<span class="muted">名称待核</span>');
     return bits.join('');
   }
 
-  function rowHtml(e, index, st, cmpIds) {
+  function rowHtml(e, st, cmpIds) {
     var y = yearOf(e);
     var yearText = '待考';
     var yearTitle = e.dateDisplay || e.eraLabel || '年代待考';
@@ -368,7 +368,6 @@
       yearText = note + JR.yearShort(y);
     }
     var nameHtml = rowNameHtml(e);
-    var tags = rowTags(e);
     var quote = e.excerpt || '';
     var culture = e.culture || '';
     var cultureHtml = culture
@@ -377,7 +376,6 @@
     var cmpOn = cmpIds.indexOf(e.id) >= 0;
 
     return '<li class="db-row" data-id="' + JR.escAttr(e.id) + '">' +
-      '<span class="db-row__no mono" title="结果序号" aria-hidden="true">' + pad3(index + 1) + '</span>' +
       '<span class="db-row__year mono" title="' + JR.escAttr(yearTitle) + '">' + JR.esc(yearText) + '</span>' +
       '<div class="db-row__main">' +
       '<div class="db-row__head">' +
@@ -390,10 +388,8 @@
       (e.eraLabel ? '<span class="db-row__sep">·</span>' + JR.esc(e.eraLabel) : '') +
       '</p>' +
       '<p class="db-row__name">' + nameHtml + '</p>' +
-      (tags.length ? '<div class="tag-list db-row__tags">' + tags.map(function (t) {
-        return '<span class="tag tag--ghost">' + JR.esc(t) + '</span>';
-      }).join('') + '</div>' : '') +
       (quote ? '<p class="db-row__quote">' + JR.highlight(quote, st.q) + '</p>' : '') +
+      '<div class="db-row__codes">' + rowCodesHtml(e) + '</div>' +
       '</div>' +
       '<div class="db-row__aside">' +
       cultureHtml +
@@ -413,8 +409,8 @@
   function resultHtml(list, st, cmpIds) {
     if (!list.length) return emptyResultHtml();
     return '<h2 class="sr-only">检索结果</h2>' +
-      '<ul class="db-list">' + list.map(function (e, i) {
-        return rowHtml(e, i, st, cmpIds);
+      '<ul class="db-list">' + list.map(function (e) {
+        return rowHtml(e, st, cmpIds);
       }).join('') + '</ul>';
   }
 

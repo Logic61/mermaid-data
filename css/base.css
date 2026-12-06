@@ -4,6 +4,25 @@
    单一浅色主题；圆角统一 2px；不用阴影表达层级。
    ========================================================================== */
 
+/* ---------------------------------------------------------------- 字体
+   衬线体自托管子集（生成脚本：tools/subset-font.py）。
+   不自托管的话，Windows 会落到 SimSun，小字号下笔画发虚、层级感全无。 */
+@font-face {
+  font-family: "JR Serif";
+  src: url("../assets/fonts/NotoSerifSC-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JR Serif";
+  src: url("../assets/fonts/NotoSerifSC-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* 色板 */
   --paper: #f4f2e9;
@@ -22,7 +41,7 @@
   --sand: #e9e3d1;
 
   /* 字体 */
-  --font-serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", "Times New Roman", serif;
+  --font-serif: "JR Serif", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", "Times New Roman", serif;
   --font-sans: "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", "Courier New", monospace;
 
@@ -56,16 +75,6 @@ body {
   letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-body::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: clamp(590px, 57vw, 820px);
-  background: url("../assets/sea-paper.webp") center / cover no-repeat;
-  mask-image: linear-gradient(to bottom, #000 78%, transparent);
-  pointer-events: none;
 }
 
 .site-header,
@@ -134,14 +143,14 @@ p { margin: 0; }
 }
 
 .lede {
-  font-size: clamp(1rem, 1.15vw, 1.1rem);
+  font-size: clamp(1.06rem, 1.3vw, 1.22rem);
   line-height: 1.95;
   color: var(--ink-2);
   max-width: 38em;
 }
 
 .body-text {
-  font-size: 0.96rem;
+  font-size: 1.04rem;
   line-height: 1.95;
   color: var(--ink-2);
   max-width: 72ch;
@@ -151,7 +160,7 @@ p { margin: 0; }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
-.small { font-size: 0.82rem; }
+.small { font-size: 0.88rem; }
 .mt-4 { margin-top: 16px; }
 .mt-6 { margin-top: 24px; }
 .mt-8 { margin-top: 32px; }
@@ -177,7 +186,7 @@ p { margin: 0; }
 }
 
 .meta {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   letter-spacing: 0.08em;
   color: var(--muted);
   line-height: 1.7;
@@ -252,7 +261,7 @@ ul, ol { margin: 0; padding: 0; }
 }
 
 .section-desc {
-  font-size: 0.95rem;
+  font-size: 1.02rem;
   line-height: 1.9;
   color: var(--ink-2);
   max-width: 60ch;
@@ -573,7 +582,6 @@ td {
 /* ---------------------------------------------------------------- 打印 */
 @media print {
   body { background: #fff; color: #000; }
-  body::before { display: none; }
   .site-header,
   .site-footer,
   .skip-link,

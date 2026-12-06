@@ -440,6 +440,19 @@
 .text-link:hover { color: var(--seal); }
 .text-link:hover svg { transform: translateX(3px); }
 
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.84rem;
+  letter-spacing: 0.03em;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.quiet-link:hover { color: var(--teal); border-bottom-color: var(--teal); }
+
 .toast {
   position: fixed;
   left: 50%;
