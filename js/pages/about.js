@@ -121,20 +121,19 @@
       '<p class="lede">本项目把「鲛人」「美人鱼」「塞壬」等形象拆解为可检索、可比较的条目，用于考察名称、外形与叙事功能在跨文化传播中的趋同、留存与变化。以下说明收录标准、编码方法与使用的边界。</p>' +
       '<div class="about-meta-line">' +
       '<span>项目全称：从鲛人到美人鱼——关于神话形象的跨文化重构的可视化研究</span>' +
-      '<span class="mono">DATA v' + JR.esc(S.version || '1.0') + '</span>' +
       '<span>数据更新：' + JR.esc((window.JR_DATA.meta && window.JR_DATA.meta.dataUpdated) || '2026-10') + '</span>' +
       '</div>' +
       '</div>' +
       '<div class="about-grid">' +
       '<nav class="about-nav" aria-label="本页目录">' +
-      '<a href="#about-project">项目与问题</a>' +
-      '<a href="#about-scope">收录范围</a>' +
-      '<a href="#about-method">编码方法</a>' +
-      '<a href="#about-data">数据概要</a>' +
-      '<a href="#about-codebook">编码手册摘要</a>' +
-      '<a href="#about-bib">参考书目</a>' +
-      '<a href="#about-limits">局限与伦理</a>' +
-      '<a href="#about-cite">引用与文档</a>' +
+      '<a href="#/about?section=project" data-section="project">项目与问题</a>' +
+      '<a href="#/about?section=scope" data-section="scope">收录范围</a>' +
+      '<a href="#/about?section=method" data-section="method">编码方法</a>' +
+      '<a href="#/about?section=data" data-section="data">数据概要</a>' +
+      '<a href="#/about?section=codebook" data-section="codebook">编码手册摘要</a>' +
+      '<a href="#/about?section=bib" data-section="bib">参考书目</a>' +
+      '<a href="#/about?section=limits" data-section="limits">局限与伦理</a>' +
+      '<a href="#/about?section=cite" data-section="cite">引用与文档</a>' +
       '</nav>' +
       '<article class="about-article">' +
 
@@ -183,7 +182,7 @@
 
       '<section class="about-section" id="about-codebook">' +
       '<h2>编码手册摘要</h2>' +
-      '<p>以下为当前编码表。完整判定标准、边界案例与编码流程见离线文档<a class="link" href="docs/编码手册.md" download>《编码手册》</a>。</p>' +
+      '<p>本站记录 ' + S.traits.length + ' 项形态、能力与叙事特征。完整判定标准、边界案例与编码流程见离线文档<a class="link" href="docs/编码手册.md" download>《编码手册》</a>。</p>' +
       codebook() +
       '</section>' +
 
@@ -208,12 +207,11 @@
       '<section class="about-section" id="about-cite">' +
       '<h2>引用与文档</h2>' +
       '<p>引用本站数据时，建议注明项目名称、数据版本、访问日期，以及具体条目的编号。</p>' +
-      '<pre class="about-cite">项目组：《从鲛人到美人鱼——关于神话形象的跨文化重构的可视化研究》数据库，版本 ' + JR.esc(S.version || '1.0') + '，2026 年 10 月。条目编号：［填写 id］。访问日期：［填写日期］。</pre>' +
+      '<pre class="about-cite">项目组：《从鲛人到美人鱼——关于神话形象的跨文化重构的可视化研究》数据库，版本 ' + JR.esc(S.version || '1.0') + '，2026 年 10 月。条目编号：［填写条目编号］。访问日期：［填写日期］。</pre>' +
       '<p>完整的方法说明、编码标准与参考书目以离线文档为准，可点击下载：</p>' +
       '<div class="about-docs">' + docs.map(function (d) {
         return '<a class="btn btn--ghost btn--sm" href="' + d.href + '" download>' + JR.esc(d.label) + '</a>';
       }).join('') + '</div>' +
-      '<p class="caption">数据维护：新增条目时请遵循 docs/CONVENTIONS.md 与 data/schema.js 的字段约定；修改后刷新页面即可生效，无需构建。</p>' +
       '</section>' +
 
       '</article></div></section>';
@@ -222,14 +220,14 @@
   function mount(root) {
     var links = Array.prototype.slice.call(root.querySelectorAll('.about-nav a'));
     var sections = links.map(function (a) {
-      return document.getElementById(a.getAttribute('href').slice(1));
+      return document.getElementById('about-' + a.dataset.section);
     }).filter(Boolean);
     if (!sections.length || !('IntersectionObserver' in window)) return;
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         links.forEach(function (a) {
-          a.classList.toggle('is-active', a.getAttribute('href') === '#' + entry.target.id);
+          a.classList.toggle('is-active', 'about-' + a.dataset.section === entry.target.id);
         });
       });
     }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });

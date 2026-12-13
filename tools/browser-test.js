@@ -75,6 +75,9 @@
     var heroArt = q('.hero__art', view);
     var heroLoaded = heroArt && await heroArt.decode().then(function () { return heroArt.naturalWidth > 0; }, function () { return false; });
     check('首页：鲛人插画加载成功', heroLoaded, heroArt ? heroArt.currentSrc : '无插画');
+    check('首页：三个名称入口均按专题检索', qa('.plate__link[href^="#/db?topic="]', view).length === 3);
+    check('首页：图注随图放置，书名无重复符号', text(q('.plate__figure figcaption', view)).indexOf('非出土实物') >= 0 &&
+      !/《《|》》/.test(text(view)));
     var homeSearch = q('.hero__cta', view);
     var homeInput = q('#home-q', view);
     check('首页：有独立检索入口', !!(homeSearch && homeInput));
@@ -85,6 +88,32 @@
       var dbInputFromHome = q('#db-q', view);
       check('首页：检索词传到资料库', !!dbInputFromHome && dbInputFromHome.value === '鲛人' && location.hash.indexOf('#/db?q=') === 0, location.hash);
     }
+
+    var seventh = qa('.db-row__title', view)[6];
+    seventh.scrollIntoView({ block: 'center', behavior: 'instant' });
+    var savedY = scrollY;
+    seventh.click();
+    await wait(180);
+    check('条目：从检索结果进入时可按原路返回', text(q('[data-return-db]', view)) === '返回检索结果');
+    q('[data-return-db]', view).click();
+    await wait(220);
+    check('资料库：恢复检索与位置', JR.getQuery().q === '鲛人' && Math.abs(scrollY - savedY) < 3,
+      location.hash + ' ' + scrollY + '/' + savedY);
+    location.hash = '#/db?topic=mermaid';
+    await wait(180);
+    check('资料库：美人鱼专题覆盖原作、译本和华语电影',
+      ['gl-andersen-little-mermaid-1837', 'cn-andersen-haide-nver', 'cn-meirenyu-2016'].every(function (id) {
+        return q('.db-row[data-id="' + id + '"]', view);
+      }));
+    location.hash = '#/db?topic=tail-only';
+    await wait(180);
+    var exceptions = JR.entries.filter(function (e) {
+      return e.traits.includes('m_fish_tail') && !e.traits.includes('m_human_upper');
+    });
+    check('资料库：鱼尾例外与编码一致', exceptions.length === qa('.db-row', view).length &&
+      exceptions.every(function (e) { return q('.db-row[data-id="' + e.id + '"]', view); }));
+    q('[data-topic-clear]', view).click();
+    check('资料库：可单独移除专题', !JR.getQuery().topic && qa('.db-row', view).length === ids.length);
 
     /* ---------------- 资料库 ---------------- */
     location.hash = '#/db';
@@ -173,23 +202,41 @@
       }
     }
 
+    location.hash = '#/entry/cn-soushenji-jiaoren';
+    await wait(180);
+    check('条目：搜神记配泣珠意象而非鱼尾图', !!q('.entry-plate svg', view) &&
+      text(q('.entry-plate', view)).includes('未描写鱼尾') && !q('.entry-plate img', view));
+
     /* ---------------- 并置比较 ---------------- */
+    location.hash = '#/compare';
+    await wait(180);
+    q('[data-cmp-preset="pearl-weave"]', view).click();
+    var chosenIds = JR.compare.get().join(',');
+    check('并置比较：载入后所有计数同步', JR.compare.get().length === 4 &&
+      qa('[data-cmp-chosen-n], [data-cmp-chosen-count]', view).every(function (el) { return text(el) === '4'; }));
+    if (innerWidth <= 959) {
+      var start = q('.cmp-bottom [data-cmp-start]', view);
+      check('并置比较：窄屏按钮常驻可用', !start.disabled && start.offsetWidth && start.getBoundingClientRect().bottom <= innerHeight);
+    }
+    location.hash = '#/compare?preset=siren-shift';
+    await wait(180);
+    var sirens = qa('.cmp-table__title', view).map(function (link) { return JR.byId(link.hash.split('/').pop()); });
+    check('并置比较：塞壬预览保留先前选择', chosenIds === JR.compare.get().join(',') &&
+      ['m_bird_body', 'm_fish_tail'].every(function (trait) { return sirens.some(function (e) { return e.traits.includes(trait); }); }));
+    JR.compare.clear();
     if (ids.length >= 3) {
       location.hash = '#/compare?ids=' + ids.slice(0, 3).join(',');
       await wait(300);
       view = pageState('并置比较');
       check('并置比较：存在比较矩阵', !!q('.cmp-table', view));
-      if (window.innerWidth < 760) {
-        var docW1 = document.documentElement.scrollWidth;
-        var tbl = q('.cmp-table', view);
-        var wNoTable = docW1;
-        if (tbl) { tbl.style.display = 'none'; wNoTable = document.documentElement.scrollWidth; tbl.style.display = ''; }
-        var fixStyle = document.createElement('style');
-        fixStyle.textContent = '.cmp-scroll{contain:paint;width:100%;max-width:100%}';
-        document.head.appendChild(fixStyle);
-        var wFix = document.documentElement.scrollWidth;
-        fixStyle.parentNode.removeChild(fixStyle);
-        results.push({ name: '诊断：比较矩阵溢出', ok: true, detail: 'docW=' + docW1 + ' noTable=' + wNoTable + ' containPaint=' + wFix + ' viewport=' + window.innerWidth });
+      if (window.innerWidth <= 760) {
+        var table = q('.cmp-scroll', view);
+        check('并置比较：窄屏不必横滑即可读完两列', qa('.cmp-table__col', view).length === 2 &&
+          table.scrollWidth <= table.clientWidth + 1 && q('.cmp-abstracts', view));
+        var choose = q('[data-pair="1"]', view);
+        choose.value = '2';
+        choose.dispatchEvent(new Event('change', { bubbles: true }));
+        check('并置比较：右列可切换', qa('.cmp-table__title', view)[1].hash.endsWith(ids[2]));
       }
       var diff = q('[data-cmp-diff]', view);
       check('并置比较：存在仅显示差异开关', !!diff);
@@ -258,6 +305,13 @@
     location.hash = '#/terms';
     await wait(300);
     view = pageState('名称谱系');
+    if (innerWidth <= 760) {
+      var graph = q('.term-scroll', view);
+      check('名称谱系：纵向显示全部节点', graph.scrollWidth <= graph.clientWidth + 1 && qa('[data-term-id]', view).length === 13);
+      q('[data-term-mode]', view).click();
+      check('名称谱系：仍可切换原图', graph.scrollWidth > graph.clientWidth);
+      q('[data-term-mode]', view).click();
+    }
     var nodes = qa('[data-term-id]', view);
     check('名称谱系：名称节点数量', nodes.length >= 8, 'nodes=' + nodes.length);
     if (nodes.length) {
@@ -273,6 +327,17 @@
     view = pageState('研究说明');
     check('研究说明：含参考书目与编码手册', view.innerHTML.indexOf('参考书目') >= 0 && view.innerHTML.indexOf('编码手册') >= 0);
     check('研究说明：书目条数 >= 20', qa('.bib-item', view).length >= 20, 'bib=' + qa('.bib-item', view).length);
+
+    var chapters = qa('.about-nav a', view).map(function (a) { return a.dataset.section; });
+    check('研究说明：目录完整', chapters.length === 8);
+    for (var key of chapters) {
+      q('[data-section="' + key + '"]', view).click();
+      await wait(140);
+      var section = q('#about-' + key, view);
+      var top = section && section.getBoundingClientRect().top;
+      check('研究说明：导航到 ' + key, section && JR.getQuery().section === key &&
+        top >= q('.site-header').offsetHeight - 1 && top < innerHeight, location.hash + ' top=' + top);
+    }
 
     check('无未捕获脚本错误', window.__errors.length === 0, window.__errors.join(' | ').slice(0, 300));
 

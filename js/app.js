@@ -78,11 +78,58 @@
       '</section>';
   }
 
+  // 逐条历史记录保存阅读位置，避免同一个查询在不同标签页或不同访问中串位。
+  var pendingReturn = null;
+  function saveState(fields) {
+    try { history.replaceState(Object.assign({}, history.state, fields), ''); }
+    catch (err) { /* 本地文件在禁用历史 API 时仍可用普通链接浏览 */ }
+  }
+  function rememberLink(event) {
+    var a = event.target.closest('a[href^="#/"]');
+    if (!a || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || a.target) return;
+    if (a.hash === location.hash) {
+      event.preventDefault();
+      var section = doc.getElementById('about-' + a.dataset.section);
+      if (section) section.scrollIntoView({ block: 'start' });
+      else JR.scrollTop();
+      var header = doc.querySelector('.site-header');
+      if (header) header.classList.remove('nav-open');
+      var toggle = doc.querySelector('[data-nav-toggle]');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    var state = history.state || {};
+    if (a.hasAttribute('data-return-db') && state.fromDb) {
+      event.preventDefault();
+      history.go(-state.fromDb.steps);
+      return;
+    }
+    var filters = doc.querySelector('.db-code-filters');
+    var allFilters = doc.querySelector('.db-filters.is-expanded');
+    saveState({ y: global.scrollY, expanded: filters && filters.open, allFilters: !!allFilters });
+    pendingReturn = null;
+    if (a.hash.indexOf('#/entry/') === 0) {
+      var path = JR.parseHash().path;
+      var from = path === 'db' ? { hash: location.hash, steps: 0 } : state.fromDb;
+      if (from) pendingReturn = { to: a.hash, hash: from.hash, steps: from.steps + 1 };
+    }
+  }
+
   var lastRouteKey = null;
 
   function route() {
+    var toast = doc.querySelector('.toast');
+    if (toast) toast.classList.remove('is-visible');
     var parsed = JR.parseHash(global.location.hash);
+    if (/^about-[a-z]+$/.test(parsed.path)) {
+      parsed.params.section = parsed.path.slice(6);
+      parsed.path = 'about';
+    }
     var hit = matchRoute(parsed.path);
+    if (pendingReturn && pendingReturn.to === location.hash) saveState({ fromDb: pendingReturn });
+    pendingReturn = null;
+    var saved = history.state || {};
     var page = hit.id === '__404' ? NOT_FOUND : JR.pages[hit.id];
     var view = doc.getElementById('view');
 
@@ -114,12 +161,30 @@
       renderError(err);
     }
 
-    setTitle(page.title);
+    var back = view.querySelector('[data-return-db]');
+    if (back && saved.fromDb) {
+      back.href = saved.fromDb.hash;
+      back.textContent = '返回检索结果';
+    }
+    var entry = hit.id === 'entry' && JR.byId(hit.args.id);
+    setTitle(entry ? entry.title : page.title);
     updateNav(hit.id);
     updateCompareCount();
 
     var routeKey = hit.id + '|' + JSON.stringify(hit.args) + '|' + JSON.stringify(parsed.params);
-    if (lastRouteKey !== null && lastRouteKey !== routeKey) JR.scrollTop();
+    var chapter = hit.id === 'about' && parsed.params.section &&
+      doc.getElementById('about-' + parsed.params.section);
+    if (typeof saved.y === 'number') {
+      var filters = view.querySelector('.db-code-filters');
+      if (filters && typeof saved.expanded === 'boolean') filters.open = saved.expanded;
+      var expand = view.querySelector('[data-db-expand]');
+      if (saved.allFilters && expand) expand.click();
+      global.scrollTo({ top: saved.y, behavior: 'instant' });
+    } else if (chapter) {
+      chapter.tabIndex = -1;
+      chapter.focus({ preventScroll: true });
+      chapter.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else if (lastRouteKey !== null && lastRouteKey !== routeKey) JR.scrollTop();
     lastRouteKey = routeKey;
 
     /* 关闭移动端导航 */
@@ -161,6 +226,8 @@
       });
     }
 
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    doc.addEventListener('click', rememberLink);
     global.addEventListener('hashchange', route);
     global.addEventListener('jr:compare', updateCompareCount);
     /* 跨标签页同步比较选择 */

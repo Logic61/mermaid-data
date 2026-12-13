@@ -12,15 +12,7 @@
   var MAX_CMP = JR.compareMax || 4;
 
   /* ---------------------------------------------------------------- 常量 */
-  var ERAS = [
-    { id: 'pre-han', label: '先秦两汉', min: -4000, max: 220, range: '先秦至公元 220 年' },
-    { id: 'wei-jin', label: '魏晋南北朝', min: 220, max: 589, range: '公元 220 至 589 年' },
-    { id: 'sui-tang', label: '隋唐五代', min: 589, max: 979, range: '公元 589 至 979 年' },
-    { id: 'song-yuan', label: '宋元', min: 979, max: 1368, range: '公元 979 至 1368 年' },
-    { id: 'ming-qing', label: '明清', min: 1368, max: 1840, range: '公元 1368 至 1840 年' },
-    { id: 'modern', label: '近现代', min: 1840, max: 1949, range: '公元 1840 至 1949 年' },
-    { id: 'contemporary', label: '现当代', min: 1949, max: 2200, range: '公元 1949 年至今' }
-  ];
+  var ERAS = JR.eras;
   var ERA_IDS = ERAS.map(function (e) { return e.id; });
   var ERA_BY_ID = {};
   ERAS.forEach(function (e) { ERA_BY_ID[e.id] = e; });
@@ -96,6 +88,7 @@
 
   function cloneState(st) {
     return {
+      topic: st.topic,
       q: st.q,
       kind: st.kind.slice(),
       culture: st.culture.slice(),
@@ -110,6 +103,7 @@
   function readState(params) {
     var p = params || {};
     return {
+      topic: Object.prototype.hasOwnProperty.call(JR.topics, p.topic) ? p.topic : '',
       q: typeof p.q === 'string' ? p.q.trim().slice(0, 80) : '',
       kind: onlyKnown(csv(p.kind), KIND_IDS),
       culture: onlyKnown(csv(p.culture), CULTURE_IDS),
@@ -124,6 +118,7 @@
   function serializeState(st) {
     /* 所有键都显式给出，空值交给 JR.replaceQuery 删除，避免旧参数残留 */
     return {
+      topic: st.topic,
       q: st.q || '',
       kind: st.kind.length ? st.kind.join(',') : '',
       culture: st.culture.length ? st.culture.join(',') : '',
@@ -136,7 +131,7 @@
   }
 
   function activeFilterCount(st) {
-    var n = st.q ? 1 : 0;
+    var n = (st.q ? 1 : 0) + (st.topic ? 1 : 0);
     FACETS.forEach(function (key) { if (st[key].length) n += 1; });
     return n;
   }
@@ -147,6 +142,7 @@
     return [
       e.title || '',
       e.work || '',
+      e.creator || '',
       term.primary || '',
       listOf(term.variants).join(' '),
       term.original || '',
@@ -157,6 +153,7 @@
   }
 
   function entryMatches(e, st) {
+    if (st.topic && !JR.inTopic(e, st.topic)) return false;
     if (st.kind.length && st.kind.indexOf(e.kind) < 0) return false;
     if (st.culture.length && st.culture.indexOf(e.culture) < 0) return false;
     if (st.medium.length && st.medium.indexOf(e.medium) < 0) return false;
@@ -270,6 +267,7 @@
     var coded = st.traits.length + st.narratives.length;
 
     return '<div class="db-filters">' +
+      '<button class="db-expand" type="button" aria-expanded="false" data-db-expand>左右滑动筛选 · 展开全部</button>' +
       '<div class="db-filter-grid">' +
       facetRowHtml('类型', chipListHtml(kinds, 'kind', st, false)) +
       facetRowHtml('谱系', chipListHtml(cultures, 'culture', st, false)) +
@@ -359,14 +357,7 @@
   }
 
   function rowHtml(e, st, cmpIds) {
-    var y = yearOf(e);
-    var yearText = '待考';
-    var yearTitle = e.dateDisplay || e.eraLabel || '年代待考';
-    if (y !== null) {
-      var note = String(e.yearNote || '');
-      if (note.length > 4) note = '';
-      yearText = note + JR.yearShort(y);
-    }
+    var yearText = e.dateDisplay || e.eraLabel || '年代待考';
     var nameHtml = rowNameHtml(e);
     var quote = e.excerpt || '';
     var culture = e.culture || '';
@@ -376,7 +367,7 @@
     var cmpOn = cmpIds.indexOf(e.id) >= 0;
 
     return '<li class="db-row" data-id="' + JR.escAttr(e.id) + '">' +
-      '<span class="db-row__year mono" title="' + JR.escAttr(yearTitle) + '">' + JR.esc(yearText) + '</span>' +
+      '<span class="db-row__year">' + JR.esc(yearText) + '</span>' +
       '<div class="db-row__main">' +
       '<div class="db-row__head">' +
       '<a class="db-row__title serif" href="#/entry/' + encodeURIComponent(e.id) + '">' + JR.highlight(e.title, st.q) + '</a>' +
@@ -451,6 +442,9 @@
       var cmpIds = JR.compare.get();
       var head = '<section class="wrap section section--page db-page">' +
         '<h1 class="db-title">资料库</h1>' +
+        (st.topic ? '<div class="db-topic" data-db-topic><strong>' + JR.esc(JR.topics[st.topic].title) + '</strong>' +
+          (st.topic === 'tail-only' ? '未标记也可能因为原文没有说明。' : '按题名、通名、异名与原名收录。') +
+          '<button type="button" class="quiet-link" data-topic-clear>移除限定</button></div>' : '') +
         (JR.entries.length ? '<div class="db-tools">' + searchRowHtml(st) + filtersHtml(st) + '</div>' : '');
 
       if (!JR.entries.length) {
@@ -527,6 +521,8 @@
           codedLabel.textContent = '已选 ' + coded + ' 项';
           codedLabel.hidden = coded === 0;
         }
+        var topic = root.querySelector('[data-db-topic]');
+        if (topic) topic.hidden = !st.topic;
         var hint = root.querySelector('[data-db-hint]');
         if (hint) hint.textContent = active ? '已启用 ' + active + ' 组筛选' : '可组合筛选，结果实时更新';
         var reset = root.querySelector('[data-db-reset]');
@@ -631,6 +627,19 @@
         var target = e.target;
         if (!target || !target.closest) return;
 
+        if (target.closest('[data-topic-clear]')) {
+          st.topic = '';
+          syncAll();
+          qInput.focus();
+          return;
+        }
+        var expand = target.closest('[data-db-expand]');
+        if (expand) {
+          var open = expand.closest('.db-filters').classList.toggle('is-expanded');
+          expand.setAttribute('aria-expanded', String(open));
+          expand.textContent = open ? '收起筛选选项' : '左右滑动筛选 · 展开全部';
+          return;
+        }
         var chip = target.closest('[data-facet]');
         if (chip) { handleChipClick(chip); return; }
 
@@ -654,8 +663,8 @@
 
         var row = target.closest('.db-row');
         if (row) {
-          var id = row.getAttribute('data-id');
-          if (id) global.location.hash = '#/entry/' + encodeURIComponent(id);
+          var link = row.querySelector('a[href^="#/entry/"]');
+          if (link && !global.getSelection().toString()) link.click();
         }
       });
 
@@ -672,6 +681,12 @@
       syncResultBar();
       if (qInput) qInput.value = st.q;
       if (sortSel) sortSel.value = st.sort;
+      Array.prototype.forEach.call(root.querySelectorAll('.db-filter-row__chips'), function (row) {
+        var active = row.querySelector('.is-on');
+        if (active && row.scrollWidth > row.clientWidth) {
+          row.scrollLeft = active.getBoundingClientRect().left - row.getBoundingClientRect().left - 4;
+        }
+      });
     },
 
     unmount: function () {

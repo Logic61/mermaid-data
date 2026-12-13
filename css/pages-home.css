@@ -84,140 +84,50 @@
 
 .hero__note strong { color: var(--ink); font: 500 1rem var(--font-serif); }
 
-/* ---------------------------------------------------------------- 收录概况 */
-.home-stats {
-  display: grid;
-  grid-template-columns: 1fr 1.27fr 1fr 1fr;
-  margin-block: 0;
-  padding-block: 16px;
-  border-block: 1px solid var(--line-2);
-}
-
-.home-stat {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 6px clamp(12px, 1.9vw, 32px);
-  min-width: 0;
-}
-
-.home-stat:first-child { padding-left: 0; }
-.home-stat + .home-stat { border-left: 1px solid var(--line); }
-.home-stat dt { color: var(--ink-2); font-size: 0.82rem; }
-.home-stat dd { margin: 0; }
-.home-stat .caption { text-wrap: balance; }
-
-.home-stat__value {
-  grid-row: 1;
-  color: var(--teal-deep);
-  font-family: var(--font-serif);
-  font-size: clamp(1.55rem, 3vw, 2.5rem);
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1.2;
-}
-
-/* ---------------------------------------------------------------- 三条谱系（深色展陈带） */
-.home-lineages.section {
-  border-top: 0;
-  padding-block: clamp(52px, 7vw, 96px);
-  background: var(--teal-deep);
-  color: var(--paper);
-}
-
-.home-lineages .section-title { color: var(--paper); }
-.home-lineages .section-desc { color: rgba(244, 242, 233, 0.78); }
-.home-lineages .caption { color: rgba(244, 242, 233, 0.62); }
-
-.plates { list-style: none; border-top: 1px solid rgba(244, 242, 233, 0.2); }
-
+/* 三个问题，原文与图版紧邻检索入口 */
+.home-lineages.section { padding-block: clamp(32px, 4vw, 58px); }
+.plates { list-style: none; border-top: 1px solid var(--line-2); }
 .plate {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.38fr);
-  gap: clamp(20px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: clamp(36px, 7vw, 110px);
   align-items: center;
-  padding-block: clamp(26px, 3.6vw, 48px);
-  border-bottom: 1px solid rgba(244, 242, 233, 0.2);
-  transition: background-color 160ms ease;
+  padding: clamp(28px, 3vw, 44px) 0;
 }
-
-.plate:nth-child(even) { grid-template-columns: minmax(0, 0.38fr) minmax(0, 1fr); }
+.plate figure { margin: 0; min-width: 0; }
+.plate + .plate { border-top: 1px solid var(--line); }
+.plate:last-child { padding-bottom: 0; }
+.plate:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
 .plate:nth-child(even) .plate__figure { order: -1; }
-
-.plate:hover { background: rgba(244, 242, 233, 0.04); }
-
-.plate__link { color: inherit; }
-.plate__link::after { content: ""; position: absolute; inset: 0; z-index: 2; }
-.plate__link:focus-visible { outline: none; }
-.plate:focus-within .plate__term { text-decoration: underline; text-underline-offset: 8px; }
-
-.plate__num {
-  display: block;
-  margin-bottom: 12px;
-  color: rgba(244, 242, 233, 0.45);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
+.plate__link, .plate__quote a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--teal);
+  font-size: 0.9rem;
 }
-
-.plate__term {
-  font-size: clamp(1.9rem, 3.4vw, 2.9rem);
-  line-height: 1.15;
-  color: var(--paper);
+.plate__link:hover, .plate__quote a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.plate svg { width: 1em; height: 1em; }
+.plate h3 { font-size: clamp(1.45rem, 2.6vw, 2.25rem); margin-top: 12px; line-height: 1.42; text-wrap: balance; }
+.plate__body { margin-top: 14px; color: var(--ink-2); line-height: 1.9; max-width: 36em; }
+.plate__links, .home-methods { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 22px; }
+.plate__links .quiet-link, .home-methods .quiet-link { font-size: 0.9rem; }
+.plate__quote {
+  background: var(--panel);
+  padding: clamp(26px, 3.6vw, 60px);
+  border-left: 2px solid var(--seal);
 }
-
-.plate:hover .plate__term { text-decoration: underline; text-underline-offset: 8px; }
-
-.plate__range {
-  margin-top: 10px;
-  color: rgba(244, 242, 233, 0.6);
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
+.plate__quote blockquote {
+  font: 500 clamp(1.25rem, 1.8vw, 1.65rem)/1.95 var(--font-serif);
+  color: var(--teal-deep);
+  text-wrap: pretty;
 }
+.plate__quote figcaption { margin-top: 18px; }
+.plate__figure a, .plate__figure .figure, .plate__figure img { display: block; width: 100%; }
+.plate__figure img { height: auto; }
+.plate__figure figcaption { color: var(--muted); margin-top: 6px; font-size: 0.8rem; }
+.home-data { background: var(--paper-2); }
 
-.plate__body {
-  max-width: 40em;
-  margin-top: 16px;
-  color: rgba(244, 242, 233, 0.84);
-  font-size: 1rem;
-  line-height: 1.9;
-}
-
-.plate__terms {
-  margin-top: 14px;
-  color: rgba(244, 242, 233, 0.5);
-  font-size: 0.8rem;
-  letter-spacing: 0.03em;
-}
-
-.plate__figure {
-  position: relative;
-  margin: 0;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  background: rgba(244, 242, 233, 0.06);
-  outline: 1px solid rgba(244, 242, 233, 0.16);
-  outline-offset: -1px;
-}
-
-.plate__figure::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(25, 63, 54, 0.14);
-  pointer-events: none;
-}
-
-.plate__figure .figure { display: block; width: 100%; height: 100%; }
-.plate__figure .figure__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--focus, 50% 50%);
-  filter: saturate(0.9);
-}
-
-/* ---------------------------------------------------------------- 年代与置信度 */
 .section-title--sm { font-size: clamp(1.2rem, 1.9vw, 1.5rem); }
 
 .home-data__grid {
@@ -287,35 +197,6 @@
 .hist__axis span:first-child:not(:only-child) { left: 0; transform: none; }
 .hist__axis span:last-child:not(:only-child) { left: auto; right: 0; transform: none; }
 
-/* ---------------------------------------------------------------- 研究线索 */
-.obs-list { list-style: none; border-top: 1px solid var(--line-2); }
-.obs {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: 0 clamp(16px, 2.5vw, 32px);
-  padding-block: clamp(24px, 3.2vw, 40px);
-  border-bottom: 1px solid var(--line);
-}
-
-.obs__n {
-  padding-top: 0.5em;
-  color: var(--seal);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-}
-
-.obs__title { font-size: clamp(1.4rem, 2.3vw, 1.85rem); line-height: 1.35; }
-.obs__text {
-  max-width: 50em;
-  margin-top: 12px;
-  color: var(--ink-2);
-  font-size: 0.98rem;
-  line-height: 1.9;
-}
-
-.obs .quiet-link { margin-top: 16px; }
-
 /* ---------------------------------------------------------------- 条目选读 */
 .section-head--row {
   flex-direction: row;
@@ -351,46 +232,6 @@
 .home-entry__arrow svg { width: 16px; height: 16px; transition: transform 150ms ease; }
 .home-entry__link:hover .home-entry__arrow { color: var(--teal); }
 .home-entry__link:hover .home-entry__arrow svg { transform: translateX(4px); }
-
-/* ---------------------------------------------------------------- 使用与引用 */
-.path-grid { border-top: 1px solid var(--line-2); }
-
-.path {
-  display: grid;
-  grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr);
-  gap: 0 clamp(16px, 3vw, 40px);
-  align-items: baseline;
-  padding-block: 16px;
-  border-bottom: 1px solid var(--line);
-  transition: background-color 150ms ease;
-}
-
-.path:hover { background: var(--panel); }
-.path__label { font-family: var(--font-serif); font-size: 1.3rem; line-height: 1.3; }
-.path:hover .path__label { color: var(--teal); }
-.path__text { max-width: 58em; color: var(--ink-2); font-size: 0.95rem; line-height: 1.8; }
-
-.home-closing.section {
-  border-top: 0;
-  padding-block: clamp(48px, 6vw, 80px);
-  background: var(--teal-deep);
-  color: var(--paper);
-}
-
-.home-closing .section-title { color: var(--paper); }
-.home-closing__inner {
-  display: grid;
-  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
-  gap: clamp(16px, 5vw, 60px);
-  align-items: start;
-}
-
-.home-closing__side { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.home-closing__title { font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.65; color: var(--paper); }
-.home-closing__text { max-width: 42em; color: rgba(244, 242, 233, 0.78); font-size: 0.95rem; line-height: 1.9; }
-
-.home-closing .btn--ghost { border-color: rgba(244, 242, 233, 0.4); color: var(--paper); }
-.home-closing .btn--ghost:hover { background: transparent; border-color: var(--paper); color: #fff; }
 
 /* ==========================================================================
    研究说明页
@@ -587,9 +428,6 @@
 @media (max-width: 1000px) {
   .home-entry__link { grid-template-columns: 110px minmax(0, 1.5fr) minmax(0, 0.7fr) 20px; }
   .home-entry__traits { display: none; }
-  .plate,
-  .plate:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr); }
-  .plate:nth-child(even) .plate__figure { order: 0; }
 }
 
 @media (max-width: 900px) {
@@ -609,31 +447,23 @@
   .hero__grid,
   .home-data__grid,
   .plate,
-  .plate:nth-child(even),
-  .obs,
-  .home-closing__inner { grid-template-columns: minmax(0, 1fr); }
+  .plate:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
 
   .hero__grid { gap: 24px; }
   .hero__title { font-size: clamp(2.75rem, 13vw, 4rem); }
 
-  .home-stats { grid-template-columns: 1fr 1.2fr; padding-block: 0; }
-  .home-stat { padding-block: 12px; }
-  .home-stat:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .home-stat:nth-child(n+3) { border-top: 1px solid var(--line); }
-
   .plate { gap: 20px; }
   .plate:nth-child(even) .plate__figure { order: 0; }
-  .plate__figure { aspect-ratio: 1 / 1; }
-
-  .obs { grid-template-columns: minmax(0, 1fr); }
-  .obs__n { padding-top: 0; margin-bottom: 6px; }
+  .plate__figure img { aspect-ratio: 16 / 10; object-fit: cover; object-position: center 35%; }
+  .plate__links { margin-top: 14px; }
+  .plate__quote { padding: 18px 22px; }
+  .plate__quote figcaption { margin-top: 10px; }
 
   .home-entry__link { grid-template-columns: minmax(0, 1fr) 18px; }
   .home-entry__era { grid-column: 1; }
   .home-entry__arrow { grid-area: 1 / 2 / 3; justify-self: end; }
   .home-entry__names { display: none; }
 
-  .path { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .about-stats { grid-template-columns: 1fr 1fr; }
   .codebook dl { grid-template-columns: 1fr; gap: 2px 0; }
   .codebook dd { margin-bottom: 6px; }

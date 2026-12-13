@@ -39,6 +39,30 @@
     if (y < 0) return '前' + Math.abs(y);
     return String(y);
   };
+  // 区间左闭右开，保留旧链接中的 era 值。
+  JR.eras = [
+    { id: 'pre-han', label: '至公元 219 年', min: -Infinity, max: 220, range: '至公元 219 年，约当先秦两汉' },
+    { id: 'wei-jin', label: '220 至 588 年', min: 220, max: 589, range: '约当魏晋南北朝' },
+    { id: 'sui-tang', label: '589 至 978 年', min: 589, max: 979, range: '约当隋唐五代' },
+    { id: 'song-yuan', label: '979 至 1367 年', min: 979, max: 1368, range: '约当宋元' },
+    { id: 'ming-qing', label: '1368 至 1839 年', min: 1368, max: 1840, range: '约当明至清中期' },
+    { id: 'modern', label: '1840 至 1948 年', min: 1840, max: 1949, range: '约当晚清至民国' },
+    { id: 'contemporary', label: '1949 年以来', min: 1949, max: Infinity, range: '1949 年至今' }
+  ];
+  // 专题只查题名、通名、异名和原名，避免释读中旁及的名称冲淡结果。
+  JR.topics = {
+    jiaoren: { title: '鲛人', names: /鲛人|鮫人|泉先|泉客|渊客|鲛绡/ },
+    siren: { title: '塞壬', names: /塞壬|塞伦|海妖|Σειρ[ῆήη]ν|\bsiren(?:s|es|as?|ae)?\b/i },
+    mermaid: { title: '美人鱼', names: /美人[鱼魚]|海的女儿|人鱼公主|人魚姫|マーメイド|\bmermaids?\b/i },
+    'tail-only': { title: '标有鱼尾，未标人形上半身' }
+  };
+  JR.inTopic = function (entry, topic) {
+    if (topic === 'tail-only') {
+      return entry.traits.indexOf('m_fish_tail') >= 0 && entry.traits.indexOf('m_human_upper') < 0;
+    }
+    var term = entry.term || {};
+    return JR.topics[topic].names.test([entry.title, term.primary, term.original].concat(term.variants || []).join(' '));
+  };
   JR.fmtRange = function (a, b) {
     if (typeof a !== 'number') return '';
     if (typeof b !== 'number' || a === b) return JR.fmtYear(a);
@@ -212,7 +236,7 @@
     });
     var hash = JR.buildHash(path || cur.path, params);
     try {
-      if (history && history.replaceState) history.replaceState(null, '', hash);
+      if (history && history.replaceState) history.replaceState(history.state, '', hash);
       else global.location.hash = hash;
     } catch (err) {
       /* file:// 下部分浏览器禁止 history.replaceState：保留内存中的筛选状态即可 */
@@ -279,6 +303,12 @@
   JR.icon = function (name) { return ICONS[name] || ''; };
 
   /* ---------------------------------------------------------------- 图版（由 js/figures.js 注册） */
+  JR.artCaption = function (name) {
+    if (name === 'siren-bird') return 'AI 拟作的陶绘，非出土实物';
+    if (name === 'pearl') return '泣珠意象 · 线描示意';
+    if ((global.JR_GENERATED_FIGURES || []).indexOf(name) >= 0) return 'AI 想象图，非原作图版';
+    return '形态线描示意，非原作图版';
+  };
   JR.figure = function (name, cls) {
     if (!name || !global.JR_FIGURES || !global.JR_FIGURES[name]) return '';
     return '<span class="figure ' + (cls || '') + '">' + global.JR_FIGURES[name] + '</span>';

@@ -44,7 +44,7 @@
   ];
   var STORY_ART = {
     'gl-odysseus-siren-vase': 'siren-bird',
-    'cn-taipingyulan-jiaoren': 'jiao-ren',
+    'cn-taipingyulan-jiaoren': 'pearl',
     'gl-andersen-little-mermaid-1837': 'mermaid'
   };
   var SCALES = {
@@ -335,7 +335,7 @@
           body +
           (translation ? '<p class="tl-record__translation">' + esc(translation) + '</p>' : '') +
         '</div>' +
-        (art ? '<figure class="tl-record__art">' + art + '<figcaption class="caption">AI 创作示意</figcaption></figure>' : '') +
+        (art ? '<figure class="tl-record__art">' + art + '<figcaption class="caption">' + JR.artCaption(STORY_ART[entry.id]) + '</figcaption></figure>' : '') +
       '</article></li>';
   }
   function storyHTML(list, st) {
@@ -462,12 +462,12 @@
   }
   function countHTML(filteredLen, summary, st) {
     if (st.view === 'story') return st.topic ? '共 <strong>' + filteredLen + '</strong> 条相关记录' : '';
+    if (filteredLen === summary.all) return '全部 <strong>' + filteredLen + '</strong> 条';
     var extra = [];
     if (summary.undated) extra.push('无年代 ' + summary.undated + ' 条');
     if (summary.outside) extra.push('尺度外 ' + summary.outside + ' 条');
-    var note = '全部 ' + summary.all + ' 条' + (extra.length ? '；' + extra.join('，') : '');
-    return '当前显示 <strong>' + filteredLen + '</strong> 条<span class="tl-count__sep">/</span>尺度内 ' + summary.inScale + ' 条' +
-      '<span class="tl-count__note">' + esc(note) + '</span>';
+    var note = extra.length ? '（' + extra.join('，') + '）' : '';
+    return '显示 <strong>' + filteredLen + '</strong> 条，共 ' + summary.all + ' 条' + esc(note);
   }
   function emptyHTML(summary, st) {
     var title = '';

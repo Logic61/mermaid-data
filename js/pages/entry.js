@@ -20,16 +20,6 @@
       ? e.term
       : { primary: '', variants: [], original: '', note: '' };
   }
-  function yearOf(e) {
-    return (e && typeof e.year === 'number' && isFinite(e.year)) ? e.year : null;
-  }
-  function yearShort(e) {
-    var y = yearOf(e);
-    if (y === null) return '待考';
-    var note = String(e.yearNote || '');
-    if (note.length > 4) note = '';
-    return note + JR.yearShort(y);
-  }
   function confidenceBadge(confidence) {
     var c = confidence || '待核';
     var cls = CONF_CLASS[c] || 'badge--unknown';
@@ -80,7 +70,7 @@
     if (e.subtype) kinds.push(e.subtype);
     return '<header class="entry-head">' +
       '<nav class="breadcrumb" aria-label="面包屑">' +
-      '<a href="#/db">资料库</a>' +
+      '<a href="#/db">全部资料</a>' +
       '<span class="breadcrumb__sep" aria-hidden="true">/</span>' +
       '<span aria-current="page">条目</span>' +
       '</nav>' +
@@ -104,7 +94,6 @@
       '<div class="entry-sub__item"><dt>年代</dt><dd>' + JR.esc(e.dateDisplay || e.eraLabel || '年代待考') + '</dd></div>' +
       '<div class="entry-sub__item"><dt>地区</dt><dd>' + (e.region ? '<span class="dot ' + JR.escAttr(JR.cultureClass(e.culture)) + '"></span>' + JR.esc(e.region) : '<span class="muted">待考</span>') + '</dd></div>' +
       '<div class="entry-sub__item"><dt>媒介</dt><dd>' + (e.medium ? JR.esc(e.medium) : '<span class="muted">待考</span>') + '</dd></div>' +
-      '<div class="entry-sub__item"><dt>置信度</dt><dd>' + confidenceBadge(e.confidence) + '</dd></div>' +
       '</dl>' +
       '</div>' +
       '<div class="entry-head__actions">' +
@@ -114,7 +103,7 @@
       ' aria-pressed="' + (cmpOn ? 'true' : 'false') + '"' +
       ' aria-label="' + JR.escAttr((cmpOn ? '移出比较：' : '加入比较：') + e.title) + '">' +
       '<span data-compare-label>' + (cmpOn ? '已选' : '加入比较') + '</span></button>' +
-      '<a class="btn btn--sm btn--ghost" href="#/db">返回资料库</a>' +
+      '<a class="btn btn--sm btn--ghost" href="#/db" data-return-db>返回资料库</a>' +
       '</div>' +
       '</div>' +
       '</header>';
@@ -229,7 +218,7 @@
         return '<li class="entry-related__item"><a class="entry-related__link" href="#/entry/' + encodeURIComponent(r.id) + '">' +
           '<span class="entry-related__kind meta">' + JR.esc(JR.kindLabel(r.kind)) + '</span>' +
           '<span class="entry-related__title serif">' + JR.esc(r.title) + '</span>' +
-          '<span class="entry-related__meta meta"><span class="mono">' + JR.esc(yearShort(r)) + '</span>' +
+          '<span class="entry-related__meta meta"><span class="mono">' + JR.esc(r.dateDisplay) + '</span>' +
           (r.culture ? ' · ' + JR.esc(r.culture) : '') + '</span>' +
           '</a></li>';
       }).join('') + '</ul>');
@@ -241,28 +230,13 @@
     var marked = {};
     listOf(e.traits).forEach(function (id) { marked[id] = true; });
     listOf(e.narratives).forEach(function (id) { marked[id] = true; });
-    var eastAsian = e.culture === '东亚';
-    var chinese = e.culture === '中国';
-    var laterThan1800 = e.kind === 'modern' || (yearOf(e) !== null && yearOf(e) >= 1800);
-
+    // 歌声、泣珠等行为不能证明身体形态。没有依据时只画意象。
     if (marked.m_bird_body) return 'siren-bird';
     if (marked.m_twin_tail) return 'dual-tail';
-    if (marked.m_fish_tail || marked.m_human_upper) {
-      if (eastAsian) return 'ningyo';
-      if (chinese) return 'jiao-ren';
-      if (laterThan1800) return 'mermaid';
-      return 'siren-fish';
+    if (marked.b_tears_pearl) return 'pearl';
+    if (marked.m_fish_tail && marked.m_human_upper && e.culture === '西方') {
+      return /塞壬/.test(e.title) ? 'siren-fish' : 'mermaid';
     }
-    if (marked.b_siren_song) return 'siren-bird';
-    if (marked.b_tears_pearl || marked.b_weave_silk) {
-      return (chinese || eastAsian) ? 'jiao-ren' : 'mermaid';
-    }
-    if (marked.m_shapeshift) {
-      if (eastAsian) return 'ningyo';
-      if (chinese) return 'jiao-ren';
-      return 'mermaid';
-    }
-    if (marked.b_voice_trade || marked.b_sacrifice_foam) return 'mermaid';
     return '';
   }
 
@@ -270,16 +244,10 @@
     var explicit = e.figure && global.JR_FIGURES && global.JR_FIGURES[e.figure] ? e.figure : '';
     var name = explicit || suggestFigure(e);
     var fig = name ? JR.figure(name, 'figure--ink') : '';
-    if (!fig) {
-      return '<div class="entry-plate entry-plate--empty">' +
-        '<p class="entry-plate__empty">暂无图版</p>' +
-        '<p class="caption">本条目的图版尚待补充。</p>' +
-        '</div>';
-    }
+    if (!fig) return '';
     var generated = (global.JR_GENERATED_FIGURES || []).indexOf(name) >= 0;
-    var caption = generated
-      ? 'AI 创作示意，用于呈现形态特征。图像资料请查阅条目出处。'
-      : '线描示意，用于呈现形态特征。图像资料请查阅条目出处。';
+    var caption = JR.artCaption(name);
+    if (e.id === 'cn-soushenji-jiaoren') caption += '。原文写了水居、织绩和泣珠，未描写鱼尾。';
     return '<figure class="entry-plate' + (generated ? ' entry-plate--illustrated' : '') + '">' + fig +
       '<figcaption class="caption entry-plate__cap">' + caption + '</figcaption>' +
       '</figure>';
@@ -331,7 +299,7 @@
       return '<a class="entry-pager__item" href="#/entry/' + encodeURIComponent(target.id) + '">' +
         '<span class="entry-pager__k meta">' + label + '</span>' +
         '<span class="entry-pager__t serif">' + JR.esc(target.title) + '</span>' +
-        '<span class="entry-pager__y meta mono">' + JR.esc(yearShort(target)) + '</span>' +
+        '<span class="entry-pager__y meta mono">' + JR.esc(target.dateDisplay) + '</span>' +
         '</a>';
     }
     return '<nav class="entry-pager" aria-label="按年份相邻的条目">' +
@@ -358,14 +326,14 @@
   function notFoundHtml(id) {
     return '<section class="wrap section section--page entry-page">' +
       '<nav class="breadcrumb" aria-label="面包屑">' +
-      '<a href="#/db">资料库</a>' +
+      '<a href="#/db">全部资料</a>' +
       '<span class="breadcrumb__sep" aria-hidden="true">/</span>' +
       '<span aria-current="page">条目</span>' +
       '</nav>' +
       '<div class="empty entry-notfound mt-8">' +
       '<h1 class="empty__title">没有找到这个条目</h1>' +
       '<p class="empty__text">地址中的条目编号可能已经变更，或该条目尚未录入。可以回到资料库重新检索。</p>' +
-      '<a class="btn btn--ghost" href="#/db">返回资料库</a>' +
+      '<a class="btn btn--ghost" href="#/db" data-return-db>返回资料库</a>' +
       '</div>' +
       (id ? '<p class="caption entry-notfound__id">请求的编号：<span class="mono">' + JR.esc(id) + '</span></p>' : '') +
       '</section>';

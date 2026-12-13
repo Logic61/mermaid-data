@@ -1295,3 +1295,51 @@
     border-color: var(--line-2);
   }
 }
+
+/* 复用图中节点，窄屏将连线转写成名称之间的关系。 */
+.term-origin, .term-mobile-title, .term-mode.btn { display: none; }
+.term-picked { scroll-margin-top: calc(var(--nav-h) + 18px); }
+@media screen and (max-width: 1100px) {
+  .term-mode.btn { display: inline-flex; margin-bottom: 14px; }
+  .term-graph:not(.show-diagram) .term-scroll-hint,
+  .term-graph:not(.show-diagram) .term-legend,
+  .term-graph:not(.show-diagram) .term-edges,
+  .term-graph:not(.show-diagram) .term-converge { display: none; }
+  .term-graph:not(.show-diagram) .term-canvas {
+    display: grid;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 14px 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .term-graph:not(.show-diagram) .term-stream,
+  .term-graph:not(.show-diagram) .term-mobile-title {
+    position: static;
+    display: flex;
+    align-items: center;
+    font: 500 1.14rem var(--font-serif);
+    margin: 24px 0 10px;
+  }
+  .term-graph:not(.show-diagram) .term-node {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: 100%;
+    height: auto;
+    min-height: 62px;
+    transform: none;
+    padding-right: 36px;
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+  }
+  .term-graph:not(.show-diagram) .term-node__orig { font-size: 0.75rem; white-space: normal; }
+  .term-graph:not(.show-diagram) .term-node__count { top: 12px; font-size: 0.8rem; }
+  .term-graph:not(.show-diagram) .term-origin {
+    display: block;
+    margin: 8px 0 8px 12px;
+    padding: 3px 0 3px 12px;
+    border-left: 1px solid var(--line-2);
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+}

@@ -305,8 +305,18 @@
       '<span class="dot ' + dot + '" aria-hidden="true"></span>' + esc(item.text) + '</span>';
   }
   function graphHTML(selectedId, counts) {
+    var lastStream = '';
     var nodesHTML = '';
     NODES.forEach(function (node) {
+      var stream = STREAM_LABELS.find(function (label) { return label.cls === node.stream; });
+      if (node.stream !== lastStream) {
+        nodesHTML += stream ? streamLabelHTML(stream) : '<span class="term-mobile-title">合流区</span>';
+        lastStream = node.stream;
+      }
+      var origins = EDGES.filter(function (edge) { return edge.to === node.id; }).map(function (edge) {
+        return esc(nodeById(edge.from).name) + (edge.kind === 'dashed' ? '（译名或借用）' : '（演化或合流）');
+      });
+      if (origins.length) nodesHTML += '<span class="term-origin">关联 ' + origins.join('、') + '</span>';
       nodesHTML += nodeHTML(node, selectedId, counts[node.id] || 0);
     });
     return '<div class="term-graph">' +
@@ -318,6 +328,7 @@
         '</div>' +
       '</div>' +
       '<p class="caption term-graph__hint">右上角的数字表示相关条目数。点按节点筛选下方条目，再点一次取消。</p>' +
+      '<button class="btn btn--sm btn--ghost term-mode" data-term-mode type="button">切换至横向谱系图</button>' +
       '<p class="caption term-scroll-hint">横向滑动查看完整谱系。</p>' +
       '<div class="term-scroll" tabindex="0" role="region" aria-label="名称谱系图：中国、地中海、日本与朝鲜三条源流，加上科学旁支与合流区。按 Tab 可逐个聚焦名称节点。">' +
         '<div class="term-canvas" style="width:' + CANVAS_W + 'px;height:' + CANVAS_H + 'px">' +
@@ -326,7 +337,6 @@
             '<p class="term-converge__label mono">合流区</p>' +
             '<p class="term-converge__note">译名互借与大众化之后的合流点，具体等同关系因文本而异。</p>' +
           '</div>' +
-          STREAM_LABELS.map(streamLabelHTML).join('') +
           nodesHTML +
         '</div>' +
       '</div>' +
@@ -375,14 +385,14 @@
         '<button type="button" class="btn btn--ghost btn--sm" data-term-clear>取消选择</button>' +
       '</div>' +
       '<p class="term-picked__desc">' + esc(selected.desc) + '</p>' +
-      '<p class="caption term-picked__meta">原词写法：' + esc(selected.orig) + '。统计口径：条目的 term.primary、variants 或 original 任一字段包含该名称，简繁与大小写按同一词处理。</p>' +
+      '<p class="caption term-picked__meta">原词写法：' + esc(selected.orig) + '。按通名、异名和原词检索，外文不区分大小写。</p>' +
       '<p class="sr-only" role="status">「' + esc(selected.name) + '」相关条目 ' + list.length + ' 条</p>' +
       '</div>';
     if (!list.length) {
       return '<section class="term-picked" data-term-entries>' + head +
         '<div class="empty term-empty">' +
           '<p class="empty__title">该名称下暂无条目</p>' +
-          '<p class="empty__text">数据库尚未装入条目，或暂无条目以该名称为 primary、variants 或 original。可先查看其他节点。</p>' +
+          '<p class="empty__text">暂时没有匹配的通名、异名或原词。可以先看看其他名称。</p>' +
         '</div></section>';
     }
     return '<section class="term-picked" data-term-entries>' + head +
@@ -474,7 +484,7 @@
     if (!rows.length) {
       return '<div class="empty term-table-empty">' +
         '<p class="empty__title">暂无可汇总的译名</p>' +
-        '<p class="empty__text">条目装入后，这里会按 term.primary 归并生成译名对照表。</p>' +
+        '<p class="empty__text">条目装入后，这里会按通名汇总译名。</p>' +
         '</div>';
     }
     var sorted = sortRows(rows, sort, dir);
@@ -490,11 +500,11 @@
     }).join('');
     return '<div class="table-wrap">' +
       '<table class="table term-table">' +
-        '<caption class="sr-only">译名对照表，按条目 term 字段汇总</caption>' +
+        '<caption class="sr-only">译名对照表，按通名汇总</caption>' +
         '<thead><tr>' +
           '<th scope="col" aria-sort="' + ariaSort('name', sort, dir) + '"><button type="button" class="term-sort" data-term-sort="name">' + esc(sortLabel('name', '名称', sort, dir)) + '</button></th>' +
           '<th scope="col">原词</th>' +
-          '<th scope="col">语言 / 来源</th>' +
+          '<th scope="col">地区与文字</th>' +
           '<th scope="col" aria-sort="' + ariaSort('count', sort, dir) + '"><button type="button" class="term-sort" data-term-sort="count">' + esc(sortLabel('count', '出现条目数', sort, dir)) + '</button></th>' +
           '<th scope="col" aria-sort="' + ariaSort('year', sort, dir) + '"><button type="button" class="term-sort" data-term-sort="year">' + esc(sortLabel('year', '年代范围', sort, dir)) + '</button></th>' +
           '<th scope="col">代表条目</th>' +
@@ -507,7 +517,7 @@
     return '<section class="term-section term-table-section" aria-labelledby="term-table-title">' +
       '<div class="section-head term-section__head">' +
         '<h2 class="section-title term-subtitle" id="term-table-title">译名对照表</h2>' +
-        '<p class="section-desc">由条目 term 字段汇总：同名 primary 归并，原词与来源取并集。来源一栏取条目的 region 字段，文字线索据原词写法判定，不据此推定语种。点击表头可按名称、出现条目数或年代范围排序。</p>' +
+        '<p class="section-desc">同一通名下列出各条目的原词和地区。文字只说明写法，不能据此推定语种。年代按排序年份估算，点按表头可重新排序。</p>' +
       '</div>' +
       '<div data-term-table>' + tableHTML(entries, sort, dir) + '</div>' +
       '</section>';
@@ -544,7 +554,7 @@
       '</header>';
   }
   function footnoteHTML() {
-    return '<p class="caption term-footnote">本页的名称关系是检索与阅读的示意图，依据条目字段自动统计，不构成词源或等同关系的结论；节点之间的连线不表示时间先后或直接传承。条目详情以各条目的 sources 与 confidence 为准。</p>';
+    return '<p class="caption term-footnote">本页的名称关系是检索与阅读的示意图，依据条目字段自动统计，不构成词源或等同关系的结论；节点之间的连线不表示时间先后或直接传承。引用前请核对条目的出处和置信度。</p>';
   }
 
   /* ------------------------------------------------------------ 渲染 */
@@ -585,6 +595,8 @@
     if (ctx.refs.entries) ctx.refs.entries.innerHTML = selectedEntriesHTML(selected);
     if (typeof JR.replaceQuery === 'function') JR.replaceQuery({ term: next || '' }, 'terms');
     if (selected && isNarrow() && ctx.refs.entries) {
+      ctx.refs.entries.tabIndex = -1;
+      ctx.refs.entries.focus({ preventScroll: true });
       try {
         ctx.refs.entries.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
       } catch (err) { try { ctx.refs.entries.scrollIntoView(); } catch (err2) {} }
@@ -606,13 +618,21 @@
   function onClick(ev) {
     if (!ctx) return;
     var target = ev.target;
+    var mode = closest(target, '[data-term-mode]');
+    if (mode) {
+      var diagram = mode.closest('.term-graph').classList.toggle('show-diagram');
+      mode.textContent = diagram ? '切换至纵向阅读' : '切换至横向谱系图';
+      return;
+    }
     var nodeBtn = closest(target, '[data-term-id]');
     if (nodeBtn) {
       selectNode(nodeBtn.getAttribute('data-term-id'), true);
       return;
     }
     if (closest(target, '[data-term-clear]')) {
+      var current = ctx.root.querySelector('.term-node.is-active');
       selectNode('', true);
+      if (current) current.focus();
       return;
     }
     var sortBtn = closest(target, '[data-term-sort]');
